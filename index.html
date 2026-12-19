@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MUSTAK Reserve Bank</title>
+<style>
+  @font-face { font-family: 'Georgia'; }
+  :root{
+    --parchment:#F1E7D0;
+    --parchment-dark:#E4D5B0;
+    --vault:#1B4332;
+    --vault-light:#2D6A4F;
+    --ink:#1C2B33;
+    --ink-soft:#4A5A63;
+    --brass:#B08D57;
+    --brass-light:#D4B483;
+    --stamp:#8B2E2E;
+    --stamp-light:#C0524F;
+    --line: rgba(28,43,51,0.18);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--vault);font-family:Georgia,'Times New Roman',serif;color:var(--ink);}
+  .wrap{max-width:760px;margin:0 auto;padding:32px 20px 60px;}
+
+  /* ---- Bank header ---- */
+  .bankhead{display:flex;align-items:center;justify-content:space-between;padding:0 6px 20px;}
+  .bankname{color:var(--parchment);}
+  .bankname h1{font-size:26px;font-weight:400;letter-spacing:1px;margin:0;}
+  .bankname p{font-family:'Courier New',monospace;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--brass-light);margin:4px 0 0;}
+  .seal{width:52px;height:52px;border-radius:50%;border:2px solid var(--brass-light);display:flex;align-items:center;justify-content:center;font-family:'Courier New',monospace;font-size:10px;color:var(--brass-light);text-align:center;line-height:1.2;flex-shrink:0;}
+
+  /* ---- Passbook ---- */
+  .passbook{background:var(--parchment);border-radius:4px;box-shadow:0 20px 40px rgba(0,0,0,0.35);position:relative;overflow:hidden;border:1px solid var(--brass);}
+  .passbook::before{content:'';position:absolute;left:0;top:0;bottom:0;width:14px;background:repeating-linear-gradient(180deg,var(--vault) 0 6px,var(--vault-light) 6px 12px);border-right:2px solid var(--brass);}
+  .inner{margin-left:14px;padding:28px 30px 30px;}
+
+  /* setup form */
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-family:'Courier New',monospace;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px;}
+  .field input,.field select{width:100%;padding:10px 12px;font-family:Georgia,serif;font-size:15px;border:none;border-bottom:1.5px solid var(--line);background:transparent;color:var(--ink);outline:none;}
+  .field input:focus,.field select:focus{border-bottom-color:var(--vault);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;}
+  .btn{font-family:'Courier New',monospace;letter-spacing:1.5px;text-transform:uppercase;font-size:12px;padding:12px 18px;border:1.5px solid var(--vault);background:var(--vault);color:var(--parchment);cursor:pointer;border-radius:2px;transition:transform .08s ease;}
+  .btn:hover{background:var(--vault-light);}
+  .btn:active{transform:scale(0.97);}
+  .btn.ghost{background:transparent;color:var(--vault);}
+  .btn.stamp-red{border-color:var(--stamp);background:var(--stamp);}
+  .btn.stamp-red:hover{background:var(--stamp-light);}
+  .btn.full{width:100%;}
+  .err{font-family:'Courier New',monospace;font-size:12px;color:var(--stamp);margin:-8px 0 14px;min-height:14px;}
+
+  /* account header inside passbook */
+  .acct-strip{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px dashed var(--brass);padding-bottom:16px;margin-bottom:18px;}
+  .acct-strip h2{margin:0 0 3px;font-size:20px;font-weight:400;}
+  .acct-strip .type{font-family:'Courier New',monospace;font-size:11px;letter-spacing:1.5px;color:var(--ink-soft);text-transform:uppercase;}
+  .acct-strip .acctno{font-family:'Courier New',monospace;font-size:12px;color:var(--ink-soft);text-align:right;}
+  .balance{font-family:'Courier New',monospace;font-size:30px;color:var(--vault);text-align:right;}
+  .balance small{display:block;font-size:11px;letter-spacing:1.5px;color:var(--ink-soft);text-transform:uppercase;font-family:'Courier New',monospace;margin-bottom:2px;}
+
+  /* tabs */
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;}
+  .tab{font-family:'Courier New',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:8px 12px;border:1px solid var(--line);border-radius:2px;background:transparent;color:var(--ink-soft);cursor:pointer;}
+  .tab.active{background:var(--vault);border-color:var(--vault);color:var(--parchment);}
+
+  .panel{min-height:160px;}
+  .panel h3{margin:0 0 14px;font-size:16px;font-weight:400;border-bottom:1px solid var(--line);padding-bottom:8px;}
+
+  /* ledger / history */
+  .ledger{font-family:'Courier New',monospace;font-size:13px;}
+  .ledger-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dotted var(--line);}
+  .ledger-row:last-child{border-bottom:none;}
+  .ledger-row .desc{color:var(--ink);}
+  .ledger-row .amt.credit{color:var(--vault);}
+  .ledger-row .amt.debit{color:var(--stamp);}
+  .empty{color:var(--ink-soft);font-family:'Courier New',monospace;font-size:12px;padding:10px 0;}
+
+  /* stamp overlay */
+  .stamp-msg{font-family:'Courier New',monospace;font-size:13px;padding:10px 12px;border:2px solid var(--vault);color:var(--vault);border-radius:2px;transform:rotate(-1.5deg);display:inline-block;margin-top:4px;letter-spacing:1px;}
+  .stamp-msg.bad{border-color:var(--stamp);color:var(--stamp);}
+
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;}
+
+  @media(max-width:520px){
+    .row2{grid-template-columns:1fr;}
+    .acct-strip{flex-direction:column;gap:12px;}
+    .balance{text-align:left;}
+    .acct-strip .acctno{text-align:left;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bankhead">
+    <div class="bankname">
+      <h1>banking system</h1>
+      <p>Est. digital passbook &middot; secure ledger</p>
+    </div>
+    <div class="seal">MRB<br>1873</div>
+  </div>
+  <div class="passbook">
+    <div class="inner" id="app"></div>
+  </div>
+</div>
+<script>
+let account = null;        
+let history = [];            
+let activeTab = 'display';
+
+const fmt = n => '\u20B9' + Number(n).toFixed(2);
+
+function pushHistory(desc, amt=null, sign=0){
+  history.push({desc, amt, sign});
+}
+
+/* ---------------- render root ---------------- */
+function render(){
+  const app = document.getElementById('app');
+  app.innerHTML = account ? renderPassbook() : renderSetup();
+  wireEvents();
+}
+function renderSetup(){
+  return `
+    <div class="field">
+      <label>Account holder name</label>
+      <input id="f-name" placeholder="e.g. Aisha Rahman" />
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Account number</label>
+        <input id="f-accno" inputmode="numeric" placeholder="e.g. 100245" />
+      </div>
+      <div class="field">
+        <label>Account type</label>
+        <select id="f-type">
+          <option value="Savings">Savings</option>
+          <option value="Current">Current</option>
+        </select>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Create ATM PIN (4 digits)</label>
+        <input id="f-pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" />
+      </div>
+      <div class="field">
+        <label>Initial deposit</label>
+        <input id="f-balance" inputmode="decimal" placeholder="0.00" />
+      </div>
+    </div>
+    <div class="err" id="setup-err"></div>
+    <button class="btn full" id="btn-create">Open account</button>
+  `;
+}
+
+function wireSetupEvents(){
+  document.getElementById('btn-create').onclick = () => {
+    const name = document.getElementById('f-name').value.trim();
+    const accNo = document.getElementById('f-accno').value.trim();
+    const type = document.getElementById('f-type').value;
+    const pin = document.getElementById('f-pin').value.trim();
+    const balance = document.getElementById('f-balance').value.trim();
+    const errEl = document.getElementById('setup-err');
+
+    if(!name){ errEl.textContent = 'Enter the account holder name.'; return; }
+    if(!/^\d+$/.test(accNo)){ errEl.textContent = 'Account number must be numeric.'; return; }
+    if(!/^\d{4}$/.test(pin)){ errEl.textContent = 'PIN must be exactly 4 digits.'; return; }
+    if(balance === '' || isNaN(balance) || Number(balance) < 0){ errEl.textContent = 'Enter a valid initial balance.'; return; }
+
+    account = { accNo, name, type, pin, balance: Number(balance) };
+    history = [];
+    pushHistory(`Account created with initial balance: ${fmt(account.balance)}`);
+    activeTab = 'display';
+    render();
+  };
+}
+
+/* ---------------- passbook screen ---------------- */
+function renderPassbook(){
+  return `
+    <div class="acct-strip">
+      <div>
+        <h2>${escapeHtml(account.name)}</h2>
+        <div class="type">${account.type} account &middot; ${account.accNo}</div>
+      </div>
+      <div class="balance">
+        <small>Balance</small>
+        ${fmt(account.balance)}
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab ${activeTab==='display'?'active':''}" data-tab="display">Account</button>
+      <button class="tab ${activeTab==='deposit'?'active':''}" data-tab="deposit">Deposit</button>
+      <button class="tab ${activeTab==='withdraw'?'active':''}" data-tab="withdraw">Withdraw</button>
+      <button class="tab ${activeTab==='pin'?'active':''}" data-tab="pin">Change PIN</button>
+      <button class="tab ${activeTab==='history'?'active':''}" data-tab="history">History</button>
+    </div>
+
+    <div class="panel">${renderPanel()}</div>
+  `;
+}
+
+function renderPanel(){
+  switch(activeTab){
+    case 'display': return `
+      <h3>Account details</h3>
+      <div class="ledger">
+        <div class="ledger-row"><span class="desc">Account number</span><span class="desc">${account.accNo}</span></div>
+        <div class="ledger-row"><span class="desc">Holder name</span><span class="desc">${escapeHtml(account.name)}</span></div>
+        <div class="ledger-row"><span class="desc">Account type</span><span class="desc">${account.type}</span></div>
+        <div class="ledger-row"><span class="desc">Current balance</span><span class="desc">${fmt(account.balance)}</span></div>
+      </div>
+      <div class="actions"><button class="btn ghost" id="btn-close">Close account</button></div>
+    `;
+
+    case 'deposit': return `
+      <h3>Deposit funds</h3>
+      <div class="field"><label>Amount to deposit</label><input id="dep-amt" inputmode="decimal" placeholder="0.00" /></div>
+      <div class="err" id="dep-err"></div>
+      <div id="dep-stamp"></div>
+      <div class="actions"><button class="btn" id="btn-deposit">Deposit</button></div>
+    `;
+
+    case 'withdraw': return `
+      <h3>Withdraw funds</h3>
+      <div class="field"><label>ATM PIN</label><input id="wd-pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" /></div>
+      <div class="field"><label>Amount to withdraw</label><input id="wd-amt" inputmode="decimal" placeholder="0.00" /></div>
+      <div class="err" id="wd-err"></div>
+      <div id="wd-stamp"></div>
+      <div class="actions"><button class="btn stamp-red" id="btn-withdraw">Withdraw</button></div>
+    `;
+
+    case 'pin': return `
+      <h3>Change ATM PIN</h3>
+      <div class="row2">
+        <div class="field"><label>Old PIN</label><input id="pin-old" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" /></div>
+        <div class="field"><label>New PIN</label><input id="pin-new" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" /></div>
+      </div>
+      <div class="err" id="pin-err"></div>
+      <div id="pin-stamp"></div>
+      <div class="actions"><button class="btn" id="btn-pin">Update PIN</button></div>
+    `;
+
+    case 'history': return `
+      <h3>Transaction history</h3>
+      <div class="ledger">
+        ${history.length ? history.map(h => `
+          <div class="ledger-row">
+            <span class="desc">${escapeHtml(h.desc)}</span>
+            ${h.amt !== null ? `<span class="amt ${h.sign>0?'credit':'debit'}">${h.sign>0?'+':'-'}${fmt(h.amt)}</span>` : ''}
+          </div>
+        `).join('') : `<div class="empty">No transactions yet.</div>`}
+      </div>
+    `;
+  }
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function wireEvents(){
+  if(!account){ wireSetupEvents(); return; }
+
+  document.querySelectorAll('.tab').forEach(t => {
+    t.onclick = () => { activeTab = t.dataset.tab; render(); };
+  });
+
+  if(activeTab === 'display'){
+    document.getElementById('btn-close').onclick = () => {
+      account = null; history = []; activeTab = 'display'; render();
+    };
+  }
+
+  if(activeTab === 'deposit'){
+    document.getElementById('btn-deposit').onclick = () => {
+      const amtEl = document.getElementById('dep-amt');
+      const errEl = document.getElementById('dep-err');
+      const stampEl = document.getElementById('dep-stamp');
+      const amt = Number(amtEl.value);
+      errEl.textContent = ''; stampEl.innerHTML = '';
+      if(!amtEl.value.trim() || isNaN(amt) || amt <= 0){
+        errEl.textContent = 'Enter a valid deposit amount.'; return;
+      }
+      account.balance += amt;
+      pushHistory('Deposited', amt, 1);
+      stampEl.innerHTML = `<div class="stamp-msg">Deposited ${fmt(amt)} &middot; new balance ${fmt(account.balance)}</div>`;
+      amtEl.value = '';
+      refreshBalanceStrip();
+    };
+  }
+
+  if(activeTab === 'withdraw'){
+    document.getElementById('btn-withdraw').onclick = () => {
+      const pinEl = document.getElementById('wd-pin');
+      const amtEl = document.getElementById('wd-amt');
+      const errEl = document.getElementById('wd-err');
+      const stampEl = document.getElementById('wd-stamp');
+      errEl.textContent = ''; stampEl.innerHTML = '';
+
+      if(!/^\d{4}$/.test(pinEl.value)){ errEl.textContent = 'Enter your 4-digit PIN.'; return; }
+      if(pinEl.value !== account.pin){
+        errEl.textContent = 'Incorrect ATM PIN.';
+        stampEl.innerHTML = `<div class="stamp-msg bad">Declined &middot; incorrect PIN</div>`;
+        return;
+      }
+      const amt = Number(amtEl.value);
+      if(!amtEl.value.trim() || isNaN(amt) || amt <= 0){ errEl.textContent = 'Enter a valid withdrawal amount.'; return; }
+      if(amt > account.balance){
+        errEl.textContent = 'Insufficient balance.';
+        stampEl.innerHTML = `<div class="stamp-msg bad">Declined &middot; insufficient balance</div>`;
+        return;
+      }
+      account.balance -= amt;
+      pushHistory('Withdrew', amt, -1);
+      stampEl.innerHTML = `<div class="stamp-msg">Please collect ${fmt(amt)} &middot; new balance ${fmt(account.balance)}</div>`;
+      pinEl.value = ''; amtEl.value = '';
+      refreshBalanceStrip();
+    };
+  }
+
+  if(activeTab === 'pin'){
+    document.getElementById('btn-pin').onclick = () => {
+      const oldEl = document.getElementById('pin-old');
+      const newEl = document.getElementById('pin-new');
+      const errEl = document.getElementById('pin-err');
+      const stampEl = document.getElementById('pin-stamp');
+      errEl.textContent = ''; stampEl.innerHTML = '';
+
+      if(!/^\d{4}$/.test(oldEl.value)){ errEl.textContent = 'Enter your current PIN.'; return; }
+      if(oldEl.value !== account.pin){
+        errEl.textContent = 'Incorrect old PIN.';
+        stampEl.innerHTML = `<div class="stamp-msg bad">Declined &middot; incorrect PIN</div>`;
+        return;
+      }
+      if(!/^\d{4}$/.test(newEl.value)){ errEl.textContent = 'New PIN must be exactly 4 digits.'; return; }
+      account.pin = newEl.value;
+      pushHistory('ATM PIN changed');
+      stampEl.innerHTML = `<div class="stamp-msg">PIN updated</div>`;
+      oldEl.value = ''; newEl.value = '';
+    };
+  }
+}
+
+function refreshBalanceStrip(){
+  const balEl = document.querySelector('.balance');
+  if(balEl) balEl.innerHTML = `<small>Balance</small>${fmt(account.balance)}`;
+}
+
+render();
+</script>
+</body>
+</html>
